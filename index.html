@@ -7,20 +7,19 @@
 <style>
 body { font-family: sans-serif; max-width: 640px; margin: 24px auto; padding: 0 16px;}
 input, button { font-size: 16px; padding: 8px;}
-.row { display: flex; gap: 8px; margin: 12px 0; align-items: center;}
-.row input { flex: 1; box-sizing: border-box;}
-.domain { white-space: nowrap; color: #555;}
+input[type="email"] { width: 100%; box-sizing: border-box;}
+.row { display: flex; gap: 8px; margin: 12px 0;}
+.row input { flex: 1;}
 #mailPanel { display: none; background: #fffbe6; border: 1px solid #e6d97a; padding: 12px; border-radius: 8px;}
 </style>
 </head>
 <body>
 
 <h1>日報作成</h1>
-<p>メールアドレスの @ より前を入れてください。ログインリンクを発行します（パスワード不要）。</p>
+<p>メールアドレスを入れてください。ログインリンクを発行します（パスワード不要）。</p>
 
 <div class="row">
-<input type="text" id="local" placeholder="you">
-<span class="domain">@ssk-kan.co.jp</span>
+<input type="email" id="email" placeholder="you@example.com">
 <button onclick="requestLink()">リンクを発行</button>
 </div>
 
@@ -31,12 +30,10 @@ input, button { font-size: 16px; padding: 8px;}
 
 <script>
 function requestLink() {
-const local = document.getElementById('local').value.trim();
-if (!local) { alert('@より前を入力してください'); return;}
-// ローカル部に @ が混ざっていたら弾く
-if (local.includes('@')) { alert('@より前だけを入力してください'); return;}
-
-const email = local + '@ssk-kan.co.jp';
+const email = document.getElementById('email').value.trim();
+if (!email) { alert('メールアドレスを入れてください'); return;}
+// 疑似マジックリンク：メールアドレスを付けたURLを発行する
+// 本番ではサーバーが推測できないトークン付きリンクをメール送信する
 const link = 'app.html?email=' + encodeURIComponent(email);
 const a = document.getElementById('magicLink');
 a.href = link;
