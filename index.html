@@ -5,29 +5,212 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>1行ログ ログイン</title>
 <style>
-body { font-family: sans-serif; max-width: 640px; margin: 24px auto; padding: 0 16px;}
-input, button { font-size: 16px; padding: 8px;}
-.row { display: flex; gap: 8px; margin: 12px 0; align-items: center;}
-.row input { flex: 1; box-sizing: border-box;}
-.domain { white-space: nowrap; color: #555;}
-#mailPanel { display: none; background: #fffbe6; border: 1px solid #e6d97a; padding: 12px; border-radius: 8px;}
+:root{
+  --brand1:#5b6ef5;
+  --brand2:#8b5cf6;
+  --ink:#1f2340;
+  --muted:#6b7280;
+  --line:#e5e7f0;
+  --bg-card:#ffffff;
+}
+*{box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  margin:0;
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:24px;
+  font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color:var(--ink);
+  background:
+    radial-gradient(1200px 600px at 10% -10%, #e9e6ff 0%, transparent 60%),
+    radial-gradient(1000px 600px at 110% 110%, #dbeafe 0%, transparent 55%),
+    linear-gradient(135deg,#f7f8ff 0%,#eef1ff 100%);
+}
+
+.card{
+  width:100%;
+  max-width:460px;
+  background:var(--bg-card);
+  border:1px solid rgba(255,255,255,.8);
+  border-radius:22px;
+  padding:36px 32px 30px;
+  box-shadow:
+    0 1px 2px rgba(31,35,64,.04),
+    0 20px 50px -20px rgba(91,110,245,.35);
+  animation:rise .5s cubic-bezier(.2,.7,.3,1) both;
+}
+@keyframes rise{
+  from{opacity:0; transform:translateY(14px);}
+  to{opacity:1; transform:translateY(0);}
+}
+
+.brand{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-bottom:22px;
+}
+.brand h1{
+  font-size:19px;
+  margin:0;
+  letter-spacing:.02em;
+}
+
+.lead{
+  margin:0 0 24px;
+  font-size:14px;
+  line-height:1.7;
+  color:var(--muted);
+}
+
+.field-label{
+  display:block;
+  font-size:12px;
+  font-weight:600;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:#9aa0b4;
+  margin-bottom:8px;
+}
+
+/* 入力欄とボタンは縦に並べる（スマホでもはみ出さない） */
+.row{
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+.input-wrap{
+  width:100%;
+  display:flex;
+  align-items:center;
+  border:1.5px solid var(--line);
+  border-radius:14px;
+  padding:0 4px 0 14px;
+  background:#fbfbff;
+  transition:border-color .2s, box-shadow .2s, background .2s;
+}
+.input-wrap:focus-within{
+  border-color:var(--brand1);
+  background:#fff;
+  box-shadow:0 0 0 4px rgba(91,110,245,.15);
+}
+.input-wrap input{
+  flex:1;
+  min-width:0;
+  border:none;
+  outline:none;
+  background:transparent;
+  font-size:16px;
+  padding:13px 0;
+  color:var(--ink);
+  font-family:inherit;
+}
+.input-wrap input::placeholder{color:#b6bacb;}
+.domain{
+  flex-shrink:0;
+  white-space:nowrap;
+  font-size:15px;
+  color:#8a90a8;
+  padding-right:10px;
+  user-select:none;
+}
+
+.btn{
+  position:relative;
+  width:100%;
+  border:none;
+  cursor:pointer;
+  font-family:inherit;
+  font-size:15px;
+  font-weight:600;
+  letter-spacing:.02em;
+  color:#fff;
+  padding:14px 22px;
+  border-radius:14px;
+  background:linear-gradient(135deg,var(--brand1),var(--brand2));
+  box-shadow:0 10px 22px -10px rgba(91,110,245,.9);
+  transition:transform .15s ease, box-shadow .2s ease, filter .2s;
+  white-space:nowrap;
+}
+.btn:hover{
+  filter:brightness(1.06);
+  box-shadow:0 14px 28px -10px rgba(91,110,245,1);
+  transform:translateY(-1px);
+}
+.btn:active{
+  transform:translateY(1px) scale(.99);
+  box-shadow:0 6px 14px -8px rgba(91,110,245,.9);
+}
+
+#mailPanel{
+  display:none;
+  margin-top:22px;
+  padding:18px 18px 16px;
+  border-radius:16px;
+  background:linear-gradient(135deg,#fffdf3,#fff8e1);
+  border:1px solid #f0e2a8;
+  animation:rise .4s cubic-bezier(.2,.7,.3,1) both;
+}
+#mailPanel p{
+  margin:0 0 10px;
+  font-size:13px;
+  color:#8a7a2e;
+}
+#mailPanel p:last-child{margin-bottom:0;}
+#magicLink{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  font-weight:600;
+  font-size:15px;
+  color:var(--brand1);
+  text-decoration:none;
+  padding:8px 14px;
+  border-radius:10px;
+  background:#fff;
+  border:1px solid #e6e0f5;
+  transition:background .2s, box-shadow .2s;
+}
+#magicLink::after{content:"→";transition:transform .2s;}
+#magicLink:hover{
+  background:#f4f2ff;
+  box-shadow:0 4px 12px -6px rgba(91,110,245,.6);
+}
+#magicLink:hover::after{transform:translateX(3px);}
+
+/* スマホ向けの余白調整 */
+@media (max-width:480px){
+  body{padding:16px;}
+  .card{padding:28px 20px 24px;}
+}
 </style>
 </head>
 <body>
 
-<h1>日報作成</h1>
-<p>メールアドレスの @ より前を入れてください。ログインリンクを発行します（パスワード不要）。</p>
+<main class="card">
+  <div class="brand">
+    <h1>日報作成</h1>
+  </div>
 
-<div class="row">
-<input type="text" id="local" placeholder="you">
-<span class="domain">@ssk-kan.co.jp</span>
-<button onclick="requestLink()">リンクを発行</button>
-</div>
+  <p class="lead">メールアドレスの @ より前を入力してください。<br>パスワード不要のログインリンクを発行します。</p>
 
-<div id="mailPanel">
-<p>📩 受信メール（試作版：本番ではこのリンクがメールで届きます）</p>
-<p><a id="magicLink" href="#">このリンクでログインする</a></p>
-</div>
+  <label class="field-label" for="local">メールアドレス</label>
+  <div class="row">
+    <div class="input-wrap">
+      <input type="text" id="local" placeholder="you" autocomplete="off">
+      <span class="domain">@ssk-kan.co.jp</span>
+    </div>
+    <button class="btn" onclick="requestLink()">リンクを発行</button>
+  </div>
+
+  <div id="mailPanel">
+    <p>📩 受信メール（試作版：本番ではこのリンクがメールで届きます）</p>
+    <p><a id="magicLink" href="#">このリンクでログインする</a></p>
+  </div>
+</main>
 
 <script>
 function requestLink() {
