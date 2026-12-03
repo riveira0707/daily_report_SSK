@@ -13,6 +13,7 @@
   --line:#e5e7f0;
   --bg-card:#ffffff;
   --ok:#16a34a;
+  --danger:#e11d48;
 }
 *{box-sizing:border-box;}
 html,body{height:100%;}
@@ -197,11 +198,13 @@ body{
 /* ===== ログ一覧 ===== */
 .log{
   position:relative;
+  display:flex;                /* 本文と削除ボタンを横並びに */
+  align-items:flex-start;
+  gap:10px;
   padding:12px 4px 12px 18px;
   border-bottom:1px solid #f0f1f8;
   font-size:15px;
   line-height:1.6;
-  overflow-wrap:anywhere;      /* 長い文字列も枠内で折り返す */
   animation:rise .35s cubic-bezier(.2,.7,.3,1) both;
 }
 .log:last-child{border-bottom:none;}
@@ -213,6 +216,11 @@ body{
   border-radius:50%;
   background:linear-gradient(135deg,var(--brand1),var(--brand2));
 }
+.log-body{
+  flex:1;
+  min-width:0;
+  overflow-wrap:anywhere;      /* 長い文字列も枠内で折り返す */
+}
 .log small{
   display:block;
   font-size:11px;
@@ -220,10 +228,70 @@ body{
   letter-spacing:.02em;
   margin-bottom:2px;
 }
+.del{
+  flex:none;
+  margin-top:2px;
+  border:1.5px solid var(--line);
+  background:#fff;
+  color:var(--muted);
+  font-family:inherit;
+  font-size:12px;
+  font-weight:600;
+  padding:5px 10px;
+  border-radius:8px;
+  cursor:pointer;
+  transition:color .2s,border-color .2s,background .2s;
+}
+.del:hover{
+  color:var(--danger);
+  border-color:#fecdd3;
+  background:#fff1f2;
+}
 .empty{
   font-size:14px;
   color:var(--muted);
   padding:8px 4px;
+}
+
+/* ===== 一覧の下（件数＋全件削除） ===== */
+.list-foot{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:10px 12px;
+  margin-top:14px;
+  padding-top:14px;
+  border-top:1px solid #f0f1f8;
+}
+.count{
+  font-size:12px;
+  color:var(--muted);
+}
+.btn-danger{
+  border:1.5px solid #fecdd3;
+  background:#fff;
+  color:var(--danger);
+  font-family:inherit;
+  font-size:13px;
+  font-weight:600;
+  padding:8px 14px;
+  border-radius:10px;
+  cursor:pointer;
+  transition:background .2s,border-color .2s,box-shadow .2s;
+}
+.btn-danger:hover{
+  background:#fff1f2;
+  border-color:#fda4af;
+  box-shadow:0 4px 12px -8px rgba(225,29,72,.5);
+}
+.btn-danger:disabled{
+  opacity:.4;
+  cursor:not-allowed;
+  background:#fff;
+  border-color:var(--line);
+  color:var(--muted);
+  box-shadow:none;
 }
 
 /* ===== まとめエリア ===== */
@@ -296,6 +364,10 @@ body{
   <section class="card">
     <h2>記録一覧</h2>
     <div id="list"></div>
+    <div class="list-foot">
+      <span class="count" id="count"></span>
+      <button class="btn-danger" id="delAllBtn" onclick="deleteAll()">全件削除</button>
+    </div>
   </section>
 
   <!-- まとめ -->
@@ -303,7 +375,7 @@ body{
     <h2>まとめ</h2>
     <div class="actions">
       <button class="btn secondary" onclick="monthly()">それまでの記録をまとめる</button>
-      <button class="btn" onclick="exportExcel()">Excel書き出し</button>
+      <button class="btn" onclick="exportExcel()">Excelファイル作成</button>
     </div>
     <div class="summary" id="summary">まだ作っていません</div>
   </section>
@@ -362,13 +434,41 @@ clearTimeout(showFeedback._t);
 showFeedback._t = setTimeout(() => el.classList.remove('show'), 2600);
 }
 
+// ===== 記録の削除（1件ずつ） =====
+function deleteLog(index) {
+if (!confirm('この記録を削除しますか？')) return;
+const logs = loadLogs(currentEmail);
+if (index < 0 || index >= logs.length) return;
+logs.splice(index, 1);
+saveLogs(currentEmail, logs);
+render();
+}
+
+// ===== 記録の全件削除（月ごとの区切りに使う） =====
+function deleteAll() {
+const logs = loadLogs(currentEmail);
+if (!logs.length) return;
+const msg =
+  `記録 ${logs.length} 件をすべて削除します。\n` +
+  `削除したものは元に戻せません。\n\n` +
+  `Excelファイルをまだ作成していない場合は、先に「Excelファイル作成」を押してください。\n\n` +
+  `本当に削除しますか？`;
+if (!confirm(msg)) return;
+saveLogs(currentEmail, []);
+render();
+showFeedback('すべての記録を削除しました。');
+}
+
 // ===== 表示 =====
 function render() {
 const list = document.getElementById('list');
 const logs = loadLogs(currentEmail);
 list.innerHTML = logs.length
-? logs.map(l => `<div class="log"><small>${new Date(l.date).toLocaleString('ja-JP')}</small>${escapeHtml(l.text)}</div>`).join('')
+? logs.map((l, i) => `<div class="log"><div class="log-body"><small>${new Date(l.date).toLocaleString('ja-JP')}</small>${escapeHtml(l.text)}</div><button class="del" onclick="deleteLog(${i})" aria-label="この記録を削除">削除</button></div>`).join('')
 : '<p class="empty">記録はまだありません</p>';
+// 件数表示と全件削除ボタンの有効／無効
+document.getElementById('count').textContent = logs.length ? `全 ${logs.length} 件` : '';
+document.getElementById('delAllBtn').disabled = !logs.length;
 }
 // 入力内容をHTMLとして解釈させないためのエスケープ
 function escapeHtml(s) {
