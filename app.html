@@ -14,6 +14,9 @@
   --bg-card:#ffffff;
   --ok:#16a34a;
   --danger:#e11d48;
+  --warn:#b45309;
+  --report1:#f59e0b;
+  --report2:#ef4444;
 }
 *{box-sizing:border-box;}
 html,body{height:100%;}
@@ -45,7 +48,7 @@ body{
 /* ===== ヘッダー ===== */
 .topbar{
   display:flex;
-  flex-wrap:wrap;              /* 狭い画面では折り返す */
+  flex-wrap:wrap;
   align-items:center;
   justify-content:space-between;
   gap:10px 12px;
@@ -135,6 +138,14 @@ body{
   background:#fff;
   box-shadow:0 0 0 4px rgba(91,110,245,.15);
 }
+.input-wrap.warn{
+  border-color:#f59e0b;
+  background:#fffdf5;
+}
+.input-wrap.warn:focus-within{
+  border-color:#f59e0b;
+  box-shadow:0 0 0 4px rgba(245,158,11,.18);
+}
 .input-wrap input{
   flex:1;min-width:0;
   border:none;outline:none;background:transparent;
@@ -194,11 +205,28 @@ body{
   transition:opacity .3s, transform .3s;
 }
 .fb.show{opacity:1; transform:translateY(0);}
+.fb.warn{color:var(--warn);}
+
+/* ===== 注意書き ===== */
+.notice{
+  margin:12px 0 0;
+  padding:12px 14px;
+  border:1px solid #fde68a;
+  border-left:4px solid #f59e0b;
+  background:#fffbeb;
+  border-radius:10px;
+  font-size:12.5px;
+  line-height:1.7;
+  color:#7c4a03;
+}
+.notice strong{color:#92400e;}
+.notice ul{margin:6px 0 0;padding-left:18px;}
+.notice li{margin:2px 0;}
 
 /* ===== ログ一覧 ===== */
 .log{
   position:relative;
-  display:flex;                /* 本文と削除ボタンを横並びに */
+  display:flex;
   align-items:flex-start;
   gap:10px;
   padding:12px 4px 12px 18px;
@@ -219,7 +247,7 @@ body{
 .log-body{
   flex:1;
   min-width:0;
-  overflow-wrap:anywhere;      /* 長い文字列も枠内で折り返す */
+  overflow-wrap:anywhere;
 }
 .log small{
   display:block;
@@ -253,7 +281,7 @@ body{
   padding:8px 4px;
 }
 
-/* ===== 一覧の下（件数＋全件削除） ===== */
+/* ===== 一覧の下 ===== */
 .list-foot{
   display:flex;
   align-items:center;
@@ -302,29 +330,101 @@ body{
   border:1px solid #ececf7;
   border-radius:16px;
   padding:18px;
-  white-space:pre-wrap;
-  overflow-wrap:anywhere;      /* 長い文字列も枠内で折り返す */
+  overflow-wrap:anywhere;
   font-size:14px;
   line-height:1.8;
   color:#3a3f5c;
   min-height:64px;
 }
 
+/* ===== まとめ内の色分け ===== */
+.sm-row{margin:0 0 4px;}
+.sm-label{
+  color:#9aa0b4;
+  font-size:12.5px;
+  font-weight:500;
+}
+.sm-fixed{
+  color:#9aa0b4;
+  font-size:13px;
+}
+.sm-val{
+  color:var(--brand1);
+  font-weight:700;
+}
+.sm-items{margin:4px 0 10px;}
+.sm-item{
+  display:flex;
+  gap:10px;
+  align-items:baseline;
+  padding:6px 0;
+  border-bottom:1px dashed #e3e5f3;
+}
+.sm-item:last-child{border-bottom:none;}
+.sm-date{
+  flex:none;
+  color:var(--brand1);
+  font-size:12px;
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+}
+.sm-text{
+  color:var(--ink);
+  font-size:15px;
+  font-weight:600;
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+
+/* ===== 月報作成ボタン ===== */
+.report-action{
+  margin-top:18px;
+  padding-top:18px;
+  border-top:1px solid #ececf7;
+}
+.btn-report{
+  width:100%;
+  padding:13px 18px;
+  background:linear-gradient(135deg,var(--report1),var(--report2));
+  box-shadow:0 10px 22px -10px rgba(239,68,68,.9);
+}
+.btn-report:hover{
+  filter:brightness(1.06);
+  box-shadow:0 14px 28px -10px rgba(239,68,68,1);
+  transform:translateY(-1px);
+}
+.btn-report:active{
+  transform:translateY(1px) scale(.99);
+  box-shadow:0 6px 14px -8px rgba(239,68,68,.9);
+}
+
+/* ===== コピー完了・案内メッセージ ===== */
+.copy-fb{
+  margin:10px 0 0;
+  min-height:1.4em;
+  font-size:13px;
+  font-weight:600;
+  color:var(--ok);
+  text-align:center;
+  opacity:0;
+  transform:translateY(-4px);
+  transition:opacity .3s, transform .3s;
+}
+.copy-fb.show{opacity:1; transform:translateY(0);}
+.copy-fb.warn{color:var(--warn);}
+
 /* ===== スマホ向け調整 ===== */
 @media (max-width:480px){
   body{padding:20px 12px 40px;}
   .card{padding:22px 16px;border-radius:18px;margin-bottom:16px;}
 
-  /* ヘッダー：ロゴの下にログイン情報を全幅で配置 */
   .userbox{width:100%;justify-content:space-between;}
   .who{flex:1;max-width:none;text-align:left;}
 
-  /* まとめのボタンは縦に全幅 */
   .actions{flex-direction:column;}
   .actions .btn{width:100%;}
 }
 
-/* 非常に狭い画面では「記録」ボタンも下に回す */
 @media (max-width:360px){
   .row{flex-direction:column;}
   .row .btn{width:100%;padding:13px 22px;}
@@ -352,12 +452,24 @@ body{
   <section class="card">
     <h2>今日の1行</h2>
     <div class="row">
-      <div class="input-wrap">
+      <div class="input-wrap" id="inputWrap">
         <input type="text" id="line" placeholder="今日やったことを1行で!">
       </div>
       <button class="btn" onclick="addLog()">記録</button>
     </div>
     <div class="fb" id="feedback"></div>
+
+    <!-- 注意書き -->
+    <div class="notice">
+      <strong>個人情報・機密情報は入力しないでください。</strong>
+      この記録は月報作成時に外部AIへ貼り付ける前提です。次のような内容は書かないでください。
+      <ul>
+        <li>氏名・メールアドレス・電話番号・住所などの個人情報</li>
+        <li>顧客名・取引先名・未公開の数値・契約情報などの機密情報</li>
+        <li>パスワード・APIキーなどの認証情報</li>
+      </ul>
+      顧客名は「A社」、氏名は「担当者X」のように置き換えて記録してください。
+    </div>
   </section>
 
   <!-- 記録一覧 -->
@@ -378,143 +490,311 @@ body{
       <button class="btn" onclick="exportExcel()">Excelファイル作成</button>
     </div>
     <div class="summary" id="summary">まだ作っていません</div>
+
+    <!-- 月報作成ボタン -->
+    <div class="report-action">
+      <button class="btn btn-report" onclick="copyReportPrompt()">月報作成</button>
+      <div class="copy-fb" id="copyFb">コピー済み</div>
+    </div>
   </section>
 
 </div>
 
 <script>
-// ===== ログイン状態（マジックリンクのURLからメールアドレスを受け取る） =====
+// ===== ログイン状態 =====
 const params = new URLSearchParams(location.search);
 let currentEmail = params.get('email') || localStorage.getItem('sessionEmail');
 if (!currentEmail) {
-// ログインしていなければログイン画面へ戻す
-location.href = 'index.html';
+  location.href = 'index.html';
 } else {
-localStorage.setItem('sessionEmail', currentEmail);
-document.getElementById('who').textContent = currentEmail;
+  localStorage.setItem('sessionEmail', currentEmail);
+  document.getElementById('who').textContent = currentEmail;
 }
 function logout() {
-localStorage.removeItem('sessionEmail');
-location.href = 'index.html';
+  localStorage.removeItem('sessionEmail');
+  location.href = 'index.html';
 }
 
-// ===== データ保存（試作版：ブラウザ内にメールアドレス単位で保存） =====
-// 本番ではここをクラウド保存（DB / スプレッドシート等）に差し替える
+// ===== データ保存 =====
 function loadLogs(email) {
-return JSON.parse(localStorage.getItem('logs:' + email) || '[]');
+  return JSON.parse(localStorage.getItem('logs:' + email) || '[]');
 }
 function saveLogs(email, logs) {
-localStorage.setItem('logs:' + email, JSON.stringify(logs));
+  localStorage.setItem('logs:' + email, JSON.stringify(logs));
 }
 
-// ===== 1行入力と即時フィードバック =====
+// ===== 簡易チェック（個人情報・機密情報らしき文字列） =====
+function looksSensitive(text) {
+  // メールアドレス
+  if (/[^\s@]+@[^\s@]+\.[^\s@]+/.test(text)) return 'メールアドレス';
+  // 電話番号らしき数字列（ハイフンあり/なし10〜11桁）
+  if (/(?:\d[\-ー]?){10,11}/.test(text.replace(/[^\d\-ー]/g, ''))) return '電話番号';
+  return null;
+}
+
+// ===== 1行入力 =====
 const FEEDBACKS = [
-'記録しました。その調子です。',
-'お疲れさまです。',
-'記録済みです。これが月報作成の材料になります。'
+  '記録しました。その調子です。',
+  'お疲れさまです。',
+  '記録済みです。これが月報作成の材料になります。'
 ];
 function addLog() {
-const text = document.getElementById('line').value.trim();
-if (!text) return;
-const logs = loadLogs(currentEmail);
-logs.push({ date: new Date().toISOString(), text});
-saveLogs(currentEmail, logs);
-document.getElementById('line').value = '';
-showFeedback(FEEDBACKS[Math.floor(Math.random() * FEEDBACKS.length)]);
-render();
+  const input = document.getElementById('line');
+  const wrap = document.getElementById('inputWrap');
+  const text = input.value.trim();
+  if (!text) return;
+
+  const sensitive = looksSensitive(text);
+  if (sensitive) {
+    wrap.classList.add('warn');
+    showFeedback(`${sensitive}らしき文字列が含まれています。個人情報・機密情報は入力しないでください。`, true);
+    return;
+  }
+  wrap.classList.remove('warn');
+
+  const logs = loadLogs(currentEmail);
+  logs.push({ date: new Date().toISOString(), text });
+  saveLogs(currentEmail, logs);
+  input.value = '';
+  showFeedback(FEEDBACKS[Math.floor(Math.random() * FEEDBACKS.length)], false);
+  render();
 }
-function showFeedback(msg) {
-const el = document.getElementById('feedback');
-el.textContent = msg;
-el.classList.remove('show');
-// リフローを挟んでアニメーションを再発火
-void el.offsetWidth;
-el.classList.add('show');
-clearTimeout(showFeedback._t);
-showFeedback._t = setTimeout(() => el.classList.remove('show'), 2600);
+// 入力中にも警告表示を切り替え
+document.getElementById('line').addEventListener('input', () => {
+  const wrap = document.getElementById('inputWrap');
+  const text = document.getElementById('line').value;
+  wrap.classList.toggle('warn', !!looksSensitive(text));
+});
+
+function showFeedback(msg, isWarn) {
+  const el = document.getElementById('feedback');
+  el.textContent = msg;
+  el.classList.toggle('warn', !!isWarn);
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.classList.add('show');
+  clearTimeout(showFeedback._t);
+  showFeedback._t = setTimeout(() => el.classList.remove('show'), 3200);
 }
 
-// ===== 記録の削除（1件ずつ） =====
+// ===== 削除 =====
 function deleteLog(index) {
-if (!confirm('この記録を削除しますか？')) return;
-const logs = loadLogs(currentEmail);
-if (index < 0 || index >= logs.length) return;
-logs.splice(index, 1);
-saveLogs(currentEmail, logs);
-render();
+  if (!confirm('この記録を削除しますか？')) return;
+  const logs = loadLogs(currentEmail);
+  if (index < 0 || index >= logs.length) return;
+  logs.splice(index, 1);
+  saveLogs(currentEmail, logs);
+  render();
 }
-
-// ===== 記録の全件削除（月ごとの区切りに使う） =====
 function deleteAll() {
-const logs = loadLogs(currentEmail);
-if (!logs.length) return;
-const msg =
-  `記録 ${logs.length} 件をすべて削除します。\n` +
-  `削除したものは元に戻せません。\n\n` +
-  `Excelファイルをまだ作成していない場合は、先に「Excelファイル作成」を押してください。\n\n` +
-  `本当に削除しますか？`;
-if (!confirm(msg)) return;
-saveLogs(currentEmail, []);
-render();
-showFeedback('すべての記録を削除しました。');
+  const logs = loadLogs(currentEmail);
+  if (!logs.length) return;
+  const msg =
+    `記録 ${logs.length} 件をすべて削除します。\n` +
+    `削除したものは元に戻せません。\n\n` +
+    `Excelファイルをまだ作成していない場合は、先に「Excelファイル作成」を押してください。\n\n` +
+    `本当に削除しますか？`;
+  if (!confirm(msg)) return;
+  saveLogs(currentEmail, []);
+  render();
+  showFeedback('すべての記録を削除しました。', false);
 }
 
 // ===== 表示 =====
 function render() {
-const list = document.getElementById('list');
-const logs = loadLogs(currentEmail);
-list.innerHTML = logs.length
-? logs.map((l, i) => `<div class="log"><div class="log-body"><small>${new Date(l.date).toLocaleString('ja-JP')}</small>${escapeHtml(l.text)}</div><button class="del" onclick="deleteLog(${i})" aria-label="この記録を削除">削除</button></div>`).join('')
-: '<p class="empty">記録はまだありません</p>';
-// 件数表示と全件削除ボタンの有効／無効
-document.getElementById('count').textContent = logs.length ? `全 ${logs.length} 件` : '';
-document.getElementById('delAllBtn').disabled = !logs.length;
+  const list = document.getElementById('list');
+  const logs = loadLogs(currentEmail);
+  list.innerHTML = logs.length
+    ? logs.map((l, i) => `<div class="log"><div class="log-body"><small>${new Date(l.date).toLocaleString('ja-JP')}</small>${escapeHtml(l.text)}</div><button class="del" onclick="deleteLog(${i})" aria-label="この記録を削除">削除</button></div>`).join('')
+    : '<p class="empty">記録はまだありません</p>';
+  document.getElementById('count').textContent = logs.length ? `全 ${logs.length} 件` : '';
+  document.getElementById('delAllBtn').disabled = !logs.length;
 }
-// 入力内容をHTMLとして解釈させないためのエスケープ
 function escapeHtml(s) {
-return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 render();
 
-// ===== まとめ（ボタンを押した時点で、それまでの記録を全部まとめる） =====
+// ===== まとめ =====
 function monthly() {
-const logs = loadLogs(currentEmail);
-if (!logs.length) { alert('記録がありません'); return;}
-const days = new Set(logs.map(l => new Date(l.date).toDateString())).size;
-const text =
-`
-・記録した日数：${days}日／記録件数：${logs.length}件
-・主な内容：
-${logs.slice(0, 10).map(l => '　- ' + l.text).join('\n')}
-・次の一歩：この記録をもとに、次は任せてもらう仕事を1つ増やすことを目標にしてみましょう。`;
-document.getElementById('summary').textContent = text;
+  const logs = loadLogs(currentEmail);
+  if (!logs.length) { alert('記録がありません'); return; }
+
+  const fmtDate = iso => new Date(iso).toLocaleDateString('ja-JP');
+  const days = new Set(logs.map(l => new Date(l.date).toDateString())).size;
+
+  const times = logs.map(l => new Date(l.date).getTime());
+  const first = fmtDate(new Date(Math.min(...times)).toISOString());
+  const last  = fmtDate(new Date(Math.max(...times)).toISOString());
+
+  const items = logs.slice(0, 10).map(l =>
+    `<div class="sm-item">` +
+      `<span class="sm-date">${fmtDate(l.date)}</span>` +
+      `<span class="sm-text">${escapeHtml(l.text)}</span>` +
+    `</div>`
+  ).join('');
+
+  const html =
+    `<div class="sm-row"><span class="sm-label">記録期間　</span><span class="sm-val">${first} 〜 ${last}</span></div>` +
+    `<div class="sm-row"><span class="sm-label">記録した日数　</span><span class="sm-val">${days}日</span>` +
+      `<span class="sm-label">　／　記録件数　</span><span class="sm-val">${logs.length}件</span></div>` +
+    `<div class="sm-row" style="margin-top:10px;"><span class="sm-label">主な内容</span></div>` +
+    `<div class="sm-items">${items}</div>` +
+    `<div class="sm-row"><span class="sm-label">次の一歩</span></div>` +
+    `<div class="sm-fixed">この記録をもとに、次は任せてもらう仕事を1つ増やすことを目標にしてみましょう。</div>`;
+
+  document.getElementById('summary').innerHTML = html;
+}
+
+// ===== 月報作成（プロンプトを作ってクリップボードにコピー） =====
+const REPORT_PROMPT = `# 月報作成プロンプト
+
+あなたは優秀なビジネスアシスタントです。上に貼られた「作業ログ（時系列の記録）」を読み込み、社内月報を作成してください。
+
+## 前提
+- ログは日付・内容が断片的に記録されたものです。表記ゆれ・重複・粒度のばらつきがあります。
+- ログに書かれていないことは推測で補わないでください。判断が必要な場合は「要確認」と明記してください。
+
+## 出力形式
+- プレーンテキストで出力すること。
+- 見出しは「■」などの記号や番号で表現し、箇条書きは「・」を使う。
+- 表を使わず、項目と内容を「項目名：内容」の形で並べる。
+- 以下の構成・順序で出力する。
+
+1. ヘッダー
+   - 対象期間のみ
+   - ※提出日・氏名・部署は出力しない
+
+2. 今月の業務内容
+   - 業務・テーマごとに「業務名：実施内容」を箇条書き
+
+3. 今月の成果
+   - 箇条書き
+
+4. 課題・問題点
+   - 箇条書き（各項目に短い補足）
+
+5. 来月の予定・対応方針
+   - 番号付きで列挙
+
+6. 所感・連絡事項
+   - 数行の文章
+
+## ルール
+- 冗長な前置きは不要。結論から書く。
+- 同じ内容の重複ログは統合する。
+- 専門用語・略語はそのまま使ってよいが、初出時に短い補足を入れる。
+- 情報が不足している箇所は「（情報不足）」と明示する。`;
+
+function buildReportText() {
+  const summary = document.getElementById('summary');
+  const smRows = summary.querySelectorAll('.sm-row');
+  if (!smRows.length) return null;
+
+  let logParts = [];
+  smRows.forEach(row => {
+    if (row.querySelector('.sm-label') && row.querySelector('.sm-label').textContent.includes('主な内容')) {
+      return;
+    }
+    const label = row.querySelector('.sm-label');
+    const vals = row.querySelectorAll('.sm-val');
+    if (!label || !vals.length) return;
+    const labelText = label.textContent.replace(/　/g, '').trim();
+    const valText = Array.from(vals).map(v => v.textContent.trim()).join(' ／ ');
+    logParts.push(`${labelText}：${valText}`);
+  });
+
+  const items = summary.querySelectorAll('.sm-item');
+  items.forEach(item => {
+    const date = item.querySelector('.sm-date')?.textContent.trim() || '';
+    const text = item.querySelector('.sm-text')?.textContent.trim() || '';
+    logParts.push(`${date}　${text}`);
+  });
+
+  if (!logParts.length) return null;
+
+  const workLog = logParts.join('\n');
+  return (
+    '===== 作業ログ（時系列の記録） =====\n' +
+    workLog + '\n\n' +
+    REPORT_PROMPT
+  );
+}
+
+async function copyReportPrompt() {
+  const summary = document.getElementById('summary');
+
+  // まとめが未作成なら、コピーせず案内を表示
+  if (!summary.querySelector('.sm-items')) {
+    showCopyFeedback('それまでの記録をまとめるボタンをクリックしてください', true);
+    return;
+  }
+
+  const out = buildReportText();
+  if (!out) {
+    showCopyFeedback('それまでの記録をまとめるボタンをクリックしてください', true);
+    return;
+  }
+
+  // コピー前の確認（外部AIに貼り付ける旨）
+  const ok = confirm(
+    'この内容をクリップボードにコピーし、外部のAIに貼り付けて月報を作成する想定です。\n\n' +
+    '個人情報・機密情報が含まれていないか確認しましたか？\n\n' +
+    'よろしければ「OK」を押してください。'
+  );
+  if (!ok) return;
+
+  try {
+    await navigator.clipboard.writeText(out);
+    showCopyFeedback('コピー済み', false);
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = out;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      showCopyFeedback('コピー済み', false);
+    } catch (e2) {
+      showCopyFeedback('コピーに失敗しました。ブラウザの権限設定をご確認ください。', true);
+    }
+    document.body.removeChild(ta);
+  }
+}
+
+function showCopyFeedback(msg, isWarn) {
+  const el = document.getElementById('copyFb');
+  el.textContent = msg;
+  el.classList.toggle('warn', !!isWarn);
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.classList.add('show');
+  clearTimeout(showCopyFeedback._t);
+  showCopyFeedback._t = setTimeout(() => el.classList.remove('show'), 3200);
 }
 
 // ===== Excel書き出し =====
 function exportExcel() {
-const logs = loadLogs(currentEmail);
-if (!logs.length) { alert('記録がありません'); return;}
+  const logs = loadLogs(currentEmail);
+  if (!logs.length) { alert('記録がありません'); return; }
 
-// ヘッダー＋データの2次元配列を作成
-const rows = [['日時', '内容']];
-logs.forEach(l => {
-  rows.push([new Date(l.date).toLocaleString('ja-JP'), l.text]);
-});
+  const rows = [['日時', '内容']];
+  logs.forEach(l => {
+    rows.push([new Date(l.date).toLocaleString('ja-JP'), l.text]);
+  });
 
-// ワークシートとワークブックを作成
-const ws = XLSX.utils.aoa_to_sheet(rows);
-// 列幅の調整（A列: 日時, B列: 内容）
-ws['!cols'] = [{ wch: 22 }, { wch: 50 }];
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{ wch: 22 }, { wch: 50 }];
 
-const wb = XLSX.utils.book_new();
-XLSX.utils.book_append_sheet(wb, ws, 'ログ');
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'ログ');
 
-// ファイル名：メールアドレスの@前 + 日付（例: taro_2026-12-03.xlsx）
-// ファイル名として使えない文字は _ に置換
-const localPart = currentEmail.split('@')[0].replace(/[\\/:*?"<>|]/g, '_');
-const d = new Date();
-const stamp = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-XLSX.writeFile(wb, `${localPart}_${stamp}.xlsx`);
+  const localPart = currentEmail.split('@')[0].replace(/[\\/:*?"<>|]/g, '_');
+  const d = new Date();
+  const stamp = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  XLSX.writeFile(wb, `${localPart}_${stamp}.xlsx`);
 }
 </script>
 </body>
