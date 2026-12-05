@@ -199,6 +199,15 @@ body{
   filter:none;
   box-shadow:none;
 }
+.btn.secondary:disabled,
+.btn.secondary:disabled:hover{
+  background:#f3f4f8;
+  color:#9aa0b4;
+  border-color:var(--line);
+  box-shadow:none;
+  transform:none;
+  filter:none;
+}
 
 /* ===== フィードバック ===== */
 .fb{
@@ -392,6 +401,13 @@ body{
 /* ===== まとめエリア ===== */
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;}
 .actions .btn{padding:11px 18px;}
+.summary-note{
+  margin:-6px 0 14px;
+  font-size:12.5px;
+  font-weight:600;
+  color:var(--warn);
+  line-height:1.6;
+}
 .summary{
   background:linear-gradient(135deg,#fbfbff,#f4f5ff);
   border:1px solid #ececf7;
@@ -588,8 +604,11 @@ body{
   <section class="card">
     <h2>まとめ</h2>
     <div class="actions">
-      <button class="btn secondary" onclick="monthly()">それまでの記録をまとめる</button>
+      <button class="btn secondary" id="summaryBtn" onclick="monthly()">それまでの記録をまとめる</button>
       <button class="btn" onclick="exportExcel()">Excelファイル作成</button>
+    </div>
+    <div class="summary-note" id="summaryNote" style="display:none;">
+      今期の目標が入力されていません。先に「今期の目標」を入力して「目標を保存」を押してください。
     </div>
     <div class="summary" id="summary">まだ作っていません</div>
 
@@ -703,6 +722,19 @@ function deleteAll() {
   showFeedback('すべての記録を削除しました。', false);
 }
 
+// ===== 目標が1件以上保存されているか =====
+function hasAnyGoal() {
+  const items = loadGoals(currentEmail).items || [];
+  return items.some(g => g.goal || g.metric);
+}
+
+// ===== 「まとめる」ボタンの有効/無効（目標が1件もなければ無効） =====
+function updateSummaryButton() {
+  const enabled = hasAnyGoal();
+  document.getElementById('summaryBtn').disabled = !enabled;
+  document.getElementById('summaryNote').style.display = enabled ? 'none' : 'block';
+}
+
 // ===== まとめ作成済みかどうかで月報作成プロンプトボタンを切り替え =====
 let summaryCreated = false;
 function updateReportButton() {
@@ -710,6 +742,14 @@ function updateReportButton() {
   const enabled = summaryCreated && hasLogs;
   document.getElementById('reportBtn').disabled = !enabled;
   document.getElementById('reportNote').style.display = enabled ? 'none' : 'block';
+}
+
+// ===== まとめのリセット（記録や目標が変わったとき） =====
+function resetSummary() {
+  summaryCreated = false;
+  document.getElementById('summary').textContent = 'まだ作っていません';
+  updateSummaryButton();
+  updateReportButton();
 }
 
 // ===== 表示 =====
@@ -723,9 +763,7 @@ function render() {
   document.getElementById('delAllBtn').disabled = !logs.length;
 
   // 記録が変わったらまとめをリセットし、月報作成プロンプトボタンを無効に戻す
-  summaryCreated = false;
-  document.getElementById('summary').textContent = 'まだ作っていません';
-  updateReportButton();
+  resetSummary();
 }
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -829,6 +867,9 @@ function saveGoals() {
   saveGoalsData(currentEmail, { items, updated: new Date().toISOString() });
   renderGoalRows(items);
   showGoalFeedback(items.length ? `目標を ${items.length} 件保存しました。` : '目標を空にしました。');
+
+  // 目標が変わったので、まとめをリセットしてボタンの状態を更新
+  resetSummary();
 }
 
 function clearGoals() {
@@ -846,6 +887,9 @@ function clearGoals() {
   // 画面も空に
   renderGoalRows([]);
   showGoalFeedback('目標をクリアしました。');
+
+  // 目標が変わったので、まとめをリセットしてボタンの状態を更新
+  resetSummary();
 }
 
 function showGoalFeedback(msg, isWarn) {
@@ -863,10 +907,17 @@ function showGoalFeedback(msg, isWarn) {
 (function initGoals() {
   const saved = loadGoals(currentEmail);
   renderGoalRows(saved.items || []);
+  updateSummaryButton();
 })();
 
 // ===== まとめ =====
 function monthly() {
+  // 目標が1件も入力されていない場合は実行しない
+  if (!hasAnyGoal()) {
+    updateSummaryButton();
+    return;
+  }
+
   const logs = loadLogs(currentEmail);
   if (!logs.length) { alert('記録がありません'); return; }
 
