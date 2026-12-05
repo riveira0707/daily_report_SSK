@@ -192,6 +192,13 @@ body{
   filter:none;
   box-shadow:0 8px 18px -12px rgba(91,110,245,.7);
 }
+.btn:disabled{
+  opacity:.45;
+  cursor:not-allowed;
+  transform:none;
+  filter:none;
+  box-shadow:none;
+}
 
 /* ===== フィードバック ===== */
 .fb{
@@ -222,6 +229,66 @@ body{
 .notice strong{color:#92400e;}
 .notice ul{margin:6px 0 0;padding-left:18px;}
 .notice li{margin:2px 0;}
+
+/* ===== 目標リスト ===== */
+.goal-count{
+  margin-left:auto;
+  font-size:12px;
+  font-weight:600;
+  color:var(--muted);
+  letter-spacing:.02em;
+  font-variant-numeric:tabular-nums;
+}
+.goal-list{display:flex;flex-direction:column;gap:10px;}
+.goal-row{
+  display:flex;
+  gap:8px;
+  align-items:flex-start;
+  animation:rise .25s cubic-bezier(.2,.7,.3,1) both;
+}
+.goal-row .goal-fields{
+  flex:1;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.goal-row .input-wrap{padding:0 12px;}
+.goal-row .input-wrap input{font-size:14px;padding:10px 0;}
+.goal-row .goal-index{
+  flex:none;
+  width:26px;
+  padding-top:12px;
+  font-size:12px;
+  font-weight:700;
+  color:var(--brand1);
+  text-align:center;
+  font-variant-numeric:tabular-nums;
+}
+.goal-row .del-goal{
+  flex:none;
+  margin-top:6px;
+  border:1.5px solid var(--line);
+  background:#fff;
+  color:var(--muted);
+  font-family:inherit;
+  font-size:12px;
+  font-weight:600;
+  padding:6px 10px;
+  border-radius:8px;
+  cursor:pointer;
+  transition:color .2s,border-color .2s,background .2s;
+}
+.goal-row .del-goal:hover{
+  color:var(--danger);
+  border-color:#fecdd3;
+  background:#fff1f2;
+}
+.goal-empty{
+  font-size:13px;
+  color:var(--muted);
+  padding:6px 2px;
+}
 
 /* ===== ログ一覧 ===== */
 .log{
@@ -428,6 +495,10 @@ body{
 @media (max-width:360px){
   .row{flex-direction:column;}
   .row .btn{width:100%;padding:13px 22px;}
+  .goal-row{flex-wrap:wrap;}
+  .goal-row .goal-fields{flex-basis:100%;order:2;}
+  .goal-row .goal-index{order:1;}
+  .goal-row .del-goal{order:3;margin-left:auto;}
 }
 </style>
 <!-- Excel書き出し用ライブラリ（SheetJS） -->
@@ -447,6 +518,21 @@ body{
       <button class="btn-ghost" onclick="logout()">ログアウト</button>
     </div>
   </div>
+
+  <!-- 目標設定（最大10項目） -->
+  <section class="card">
+    <h2>今期の目標 <span class="goal-count" id="goalCount">0 / 10</span></h2>
+
+    <div id="goalList" class="goal-list"></div>
+
+    <button class="btn secondary" id="addGoalBtn" onclick="addGoalRow()" style="width:100%;margin-top:10px;">
+      ＋ 目標を追加
+    </button>
+
+    <button class="btn" style="width:100%;margin-top:10px;" onclick="saveGoals()">目標を保存</button>
+    <button class="btn-danger" id="clearGoalBtn" style="width:100%;margin-top:10px;" onclick="clearGoals()">目標をクリア</button>
+    <div class="fb" id="goalFb"></div>
+  </section>
 
   <!-- 入力 -->
   <section class="card">
@@ -611,9 +697,142 @@ function render() {
   document.getElementById('delAllBtn').disabled = !logs.length;
 }
 function escapeHtml(s) {
-  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function escapeAttr(s) {
+  return escapeHtml(s);
 }
 render();
+
+// ===== 目標（月単位・最大10項目） =====
+const GOAL_MAX = 10;
+
+function monthKey(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+}
+
+// 保存形式：{ items:[{goal, metric}, ...], updated:"..." }
+function loadGoals(email, mk = monthKey()) {
+  const raw = localStorage.getItem(`goals:${email}:${mk}`);
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      return { items: Array.isArray(parsed.items) ? parsed.items : [] };
+    } catch (e) {
+      return { items: [] };
+    }
+  }
+  // 旧形式（goal:email:YYYY-MM）からの移行
+  const legacy = localStorage.getItem(`goal:${email}:${mk}`);
+  if (legacy) {
+    try {
+      const g = JSON.parse(legacy);
+      if (g && (g.goal || g.metric)) {
+        return { items: [{ goal: g.goal || '', metric: g.metric || '' }] };
+      }
+    } catch (e) {}
+  }
+  return { items: [] };
+}
+
+function saveGoalsData(email, data, mk = monthKey()) {
+  localStorage.setItem(`goals:${email}:${mk}`, JSON.stringify(data));
+}
+
+// ===== 目標UI =====
+function renderGoalRows(items) {
+  const list = document.getElementById('goalList');
+  list.innerHTML = '';
+
+  if (!items.length) {
+    list.innerHTML = '<p class="goal-empty">目標はまだ設定されていません。下のボタンから追加してください。</p>';
+  }
+
+  items.forEach((it, i) => {
+    const row = document.createElement('div');
+    row.className = 'goal-row';
+    row.innerHTML =
+      `<div class="goal-index">${i + 1}</div>` +
+      `<div class="goal-fields">` +
+        `<div class="input-wrap"><input type="text" class="goal-text" placeholder="目標（例：A社の提案書を2件提出する）" value="${escapeAttr(it.goal || '')}"></div>` +
+        `<div class="input-wrap"><input type="text" class="goal-metric" placeholder="達成基準・数値目標（任意）" value="${escapeAttr(it.metric || '')}"></div>` +
+      `</div>` +
+      `<button class="del-goal" onclick="removeGoalRow(${i})" aria-label="この目標を削除">削除</button>`;
+    list.appendChild(row);
+  });
+
+  document.getElementById('goalCount').textContent = `${items.length} / ${GOAL_MAX}`;
+  const addBtn = document.getElementById('addGoalBtn');
+  const atMax = items.length >= GOAL_MAX;
+  addBtn.disabled = atMax;
+  addBtn.textContent = atMax ? '上限（10件）に達しました' : '＋ 目標を追加';
+}
+
+function collectGoalItems() {
+  const rows = document.querySelectorAll('#goalList .goal-row');
+  return Array.from(rows).map(r => ({
+    goal: r.querySelector('.goal-text')?.value.trim() || '',
+    metric: r.querySelector('.goal-metric')?.value.trim() || ''
+  }));
+}
+
+function addGoalRow() {
+  const current = collectGoalItems();
+  if (current.length >= GOAL_MAX) return;
+  current.push({ goal: '', metric: '' });
+  renderGoalRows(current);
+  const inputs = document.querySelectorAll('#goalList .goal-text');
+  inputs[inputs.length - 1]?.focus();
+}
+
+function removeGoalRow(index) {
+  const current = collectGoalItems();
+  current.splice(index, 1);
+  renderGoalRows(current);
+}
+
+function saveGoals() {
+  let items = collectGoalItems().filter(it => it.goal || it.metric);
+  if (items.length > GOAL_MAX) items = items.slice(0, GOAL_MAX);
+
+  saveGoalsData(currentEmail, { items, updated: new Date().toISOString() });
+  renderGoalRows(items);
+  showGoalFeedback(items.length ? `目標を ${items.length} 件保存しました。` : '目標を空にしました。');
+}
+
+function clearGoals() {
+  const saved = loadGoals(currentEmail);
+  const hasSaved = (saved.items || []).some(it => it.goal || it.metric);
+  const hasInput = collectGoalItems().some(it => it.goal || it.metric);
+  if (!hasSaved && !hasInput) {
+    showGoalFeedback('クリアする目標がありません。', true);
+    return;
+  }
+  if (!confirm('今月の目標をすべてクリアします。\nこの操作は元に戻せません。よろしいですか？')) return;
+
+  // 保存データを空に
+  saveGoalsData(currentEmail, { items: [], updated: new Date().toISOString() });
+  // 画面も空に
+  renderGoalRows([]);
+  showGoalFeedback('目標をクリアしました。');
+}
+
+function showGoalFeedback(msg, isWarn) {
+  const el = document.getElementById('goalFb');
+  el.textContent = msg;
+  el.classList.toggle('warn', !!isWarn);
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.classList.add('show');
+  clearTimeout(showGoalFeedback._t);
+  showGoalFeedback._t = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+// 起動時
+(function initGoals() {
+  const saved = loadGoals(currentEmail);
+  renderGoalRows(saved.items || []);
+})();
 
 // ===== まとめ =====
 function monthly() {
@@ -634,7 +853,28 @@ function monthly() {
     `</div>`
   ).join('');
 
+  // ▼ 目標ブロック（複数対応）
+  const goals = (loadGoals(currentEmail).items || []).filter(g => g.goal || g.metric);
+  let goalHtml = '';
+  if (goals.length) {
+    goalHtml =
+      `<div class="sm-row" style="margin-bottom:6px;"><span class="sm-label">今月の目標（${goals.length}件）</span></div>` +
+      `<div class="sm-items" style="margin-bottom:10px;">` +
+        goals.map((g, i) =>
+          `<div class="sm-item">` +
+            `<span class="sm-date">${i + 1}</span>` +
+            `<span class="sm-text">${escapeHtml(g.goal || '（内容未設定）')}` +
+              (g.metric ? `<span class="sm-fixed">　／　基準：${escapeHtml(g.metric)}</span>` : '') +
+            `</span>` +
+          `</div>`
+        ).join('') +
+      `</div>`;
+  } else {
+    goalHtml = `<div class="sm-row" style="margin-bottom:8px;"><span class="sm-label">今月の目標　</span><span class="sm-fixed">未設定（「今月の目標」欄で設定できます）</span></div>`;
+  }
+
   const html =
+    goalHtml +
     `<div class="sm-row"><span class="sm-label">記録期間　</span><span class="sm-val">${first} 〜 ${last}</span></div>` +
     `<div class="sm-row"><span class="sm-label">記録した日数　</span><span class="sm-val">${days}日</span>` +
       `<span class="sm-label">　／　記録件数　</span><span class="sm-val">${logs.length}件</span></div>` +
@@ -649,7 +889,7 @@ function monthly() {
 // ===== 月報作成（プロンプトを作ってクリップボードにコピー） =====
 const REPORT_PROMPT = `# 月報作成プロンプト
 
-あなたは優秀なビジネスアシスタントです。上に貼られた「作業ログ（時系列の記録）」を読み込み、社内月報を作成してください。
+あなたは優秀なビジネスアシスタントです。上に貼られた「今月の目標（複数可）」と「作業ログ（時系列の記録）」を読み込み、社内月報を作成してください。
 
 ## 前提
 - ログは日付・内容が断片的に記録されたものです。表記ゆれ・重複・粒度のばらつきがあります。
@@ -680,41 +920,41 @@ const REPORT_PROMPT = `# 月報作成プロンプト
 6. 所感・連絡事項
    - 数行の文章
 
+7. 目標に対する進捗
+   - 設定された目標を1件ずつ取り上げ、それぞれについて以下の形式で出力する。
+     ・目標：〇〇
+     ・進捗状況：達成／一部達成／未達／判定不能
+     ・根拠：ログ中の該当する記述を引用して説明
+     ・不足している要素：（あれば）
+   - 目標が複数ある場合は、番号を付けて全て列挙する（省略しない）。
+   - 出力した評価の件数が、設定された目標の件数と一致することを確認すること。
+   - 目標が未設定の場合は「目標未設定」と記載する。
+   - 数値目標がある場合は、ログから読み取れる実績値と比較する。読み取れない場合は「実績値不明（情報不足）」と明記する。
+
 ## ルール
 - 冗長な前置きは不要。結論から書く。
 - 同じ内容の重複ログは統合する。
 - 専門用語・略語はそのまま使ってよいが、初出時に短い補足を入れる。
-- 情報が不足している箇所は「（情報不足）」と明示する。`;
+- 情報が不足している箇所は「（情報不足）」と明示する。
+- 目標に対する進捗は、ログに書かれた事実のみを根拠とし、推測で達成と判断しない。`;
 
 function buildReportText() {
-  const summary = document.getElementById('summary');
-  const smRows = summary.querySelectorAll('.sm-row');
-  if (!smRows.length) return null;
+  const logs = loadLogs(currentEmail);
+  if (!logs.length) return null;
 
-  let logParts = [];
-  smRows.forEach(row => {
-    if (row.querySelector('.sm-label') && row.querySelector('.sm-label').textContent.includes('主な内容')) {
-      return;
-    }
-    const label = row.querySelector('.sm-label');
-    const vals = row.querySelectorAll('.sm-val');
-    if (!label || !vals.length) return;
-    const labelText = label.textContent.replace(/　/g, '').trim();
-    const valText = Array.from(vals).map(v => v.textContent.trim()).join(' ／ ');
-    logParts.push(`${labelText}：${valText}`);
-  });
+  const goals = (loadGoals(currentEmail).items || []).filter(g => g.goal || g.metric);
+  const goalBlock = goals.length
+    ? goals.map((g, i) =>
+        `${i + 1}. ${g.goal || '（内容未設定）'}` + (g.metric ? `（達成基準：${g.metric}）` : '')
+      ).join('\n')
+    : '（未設定）';
 
-  const items = summary.querySelectorAll('.sm-item');
-  items.forEach(item => {
-    const date = item.querySelector('.sm-date')?.textContent.trim() || '';
-    const text = item.querySelector('.sm-text')?.textContent.trim() || '';
-    logParts.push(`${date}　${text}`);
-  });
+  const fmtDate = iso => new Date(iso).toLocaleDateString('ja-JP');
+  const workLog = logs.map(l => `${fmtDate(l.date)}　${l.text}`).join('\n');
 
-  if (!logParts.length) return null;
-
-  const workLog = logParts.join('\n');
   return (
+    '===== 今月の目標 =====\n' +
+    goalBlock + '\n\n' +
     '===== 作業ログ（時系列の記録） =====\n' +
     workLog + '\n\n' +
     REPORT_PROMPT
@@ -722,17 +962,15 @@ function buildReportText() {
 }
 
 async function copyReportPrompt() {
-  const summary = document.getElementById('summary');
-
-  // まとめが未作成なら、コピーせず案内を表示
-  if (!summary.querySelector('.sm-items')) {
-    showCopyFeedback('それまでの記録をまとめるボタンをクリックしてください', true);
+  const logs = loadLogs(currentEmail);
+  if (!logs.length) {
+    showCopyFeedback('先に記録を入力してください', true);
     return;
   }
 
   const out = buildReportText();
   if (!out) {
-    showCopyFeedback('それまでの記録をまとめるボタンをクリックしてください', true);
+    showCopyFeedback('先に記録を入力してください', true);
     return;
   }
 
